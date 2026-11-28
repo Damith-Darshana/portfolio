@@ -7,7 +7,7 @@ export function ResumeView() {
       <section className="border-b border-border">
         <div className="mx-auto max-w-6xl px-6 py-16">
           <div className="flex flex-wrap gap-3">
-            <Button href="/resume.pdf" variant="primary" external>
+            <Button href="/damith_darshana_bandara_cv.pdf" variant="primary" external>
               Download PDF
             </Button>
             <Button href={site.linkedin} variant="secondary" external>
@@ -24,7 +24,7 @@ export function ResumeView() {
           </h2>
           <div className="overflow-hidden rounded-xl border border-border bg-surface">
             <iframe
-              src="/resume.pdf"
+              src="/damith_darshana_bandara_cv.pdf"
               className="h-[800px] w-full"
               title="Resume"
             />
@@ -32,7 +32,7 @@ export function ResumeView() {
           <p className="mt-4 text-xs text-text-muted">
             If the preview doesn't load,{" "}
             <a
-              href="/resume.pdf"
+              href="/damith_darshana_bandara_cv.pdf"
               target="_blank"
               rel="noopener noreferrer"
               className="text-accent hover:underline"

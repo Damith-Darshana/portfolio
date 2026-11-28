@@ -23,7 +23,7 @@ export const nav = [
 
 export const cta={
   viewProjects: { label: "View Projects", href: "/projects" },
-  downloadCv: { label: "Download CV", href: "/resume.pdf" },
+  downloadCv: { label: "Download CV", href: "/damith_darshana_bandara_cv.pdf" },
   contact: { label: "Contact Me", href: "/contact" },
   email: { label: "Email Me", href: `mailto:${site.email}` },
 };
