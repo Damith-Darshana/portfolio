@@ -1,0 +1,186 @@
+---
+title: "VendorPilot AI"
+summary: "An AI-powered supplier onboarding and document verification system combining structured LLM extraction, deterministic validation, and human-in-the-loop workflow orchestration."
+category: "AI Engineering"
+date: "2026-12-03"
+status: "completed"
+techStack:
+  - "Python"
+  - "FastAPI"
+  - "LangGraph"
+  - "LangChain"
+  - "Google Gemini"
+  - "Groq"
+  - "Pydantic"
+  - "PostgreSQL"
+  - "Neon"
+  - "Supabase Storage"
+  - "Next.js"
+  - "React"
+  - "TypeScript"
+  - "Tailwind CSS"
+featured: true
+liveUrl: "https://vendorpilot-ai.vercel.app/dashboard"
+repoUrl: "https://github.com/Damith-Darshana/vendorPilotAI"
+---
+
+## Overview
+
+VendorPilot AI is an AI-assisted supplier onboarding and document verification application. It is designed to reduce the manual effort involved in reviewing supplier documents by combining language-model extraction with explicit Python validation rules and human review.
+
+The central design principle is simple: **the LLM reads and structures the document, deterministic code checks business rules, and a person makes the final decision when a case needs review.**
+
+The application is deployed as a portfolio MVP. It demonstrates an end-to-end AI engineering workflow rather than a standalone chatbot.
+
+## The problem
+
+Supplier onboarding often requires a reviewer to inspect documents such as business registration certificates, insurance certificates, tax forms, and security questionnaires. Important information can be spread across multiple pages, and reviewers need to identify missing fields, expired documents, and information that requires closer inspection.
+
+Manual review is repetitive and can be difficult to standardize. A useful automation system needs to extract relevant information while keeping the validation logic understandable and reviewable.
+
+## The solution
+
+VendorPilot AI accepts a supplier name and PDF document. It extracts structured fields from the document, validates those fields against a set of deterministic rules, and routes the case either to automatic completion or human review.
+
+The workflow supports:
+
+- PDF upload and document storage.
+- Text extraction from PDFs using PyMuPDF.
+- Structured information extraction through an LLM.
+- A primary Google Gemini provider and Groq fallback.
+- Pydantic schemas for structured extraction results.
+- Deterministic validation for required fields, expiry dates, and extraction confidence.
+- Conditional workflow routing using LangGraph.
+- Human approval or rejection when review is required.
+- PostgreSQL persistence for application records and workflow checkpoints.
+- Live processing updates through Server-Sent Events.
+
+## Architecture
+
+The application is split into a Next.js frontend, a FastAPI backend, an AI workflow layer, a relational database, and object storage.
+
+### Frontend
+
+The Next.js and TypeScript interface lets a user create supplier cases, upload PDFs, inspect case findings, view the original document, and submit a human decision.
+
+### Backend API
+
+FastAPI handles uploads, case and job endpoints, document retrieval, review decisions, and progress streaming. Processing is started as a background task so the upload request does not need to wait for the entire AI workflow.
+
+### AI workflow
+
+LangGraph orchestrates the processing stages. Its state carries the case identifier, document information, extracted fields, findings, review requirement, decision, and processing errors.
+
+### Persistence and storage
+
+PostgreSQL stores application records. LangGraph uses a PostgreSQL checkpointer to persist workflow execution state. Supabase Storage holds the original PDF documents.
+
+## Document extraction
+
+PyMuPDF extracts text from the uploaded PDF, retaining page markers so that extracted information can be associated with its source page.
+
+The extraction layer asks an LLM to return structured information such as:
+
+- Document type.
+- Company name.
+- Registration number.
+- Issue date.
+- Expiry date.
+- Insurance coverage limit.
+
+Pydantic schemas define the expected output shape. The active asynchronous extraction implementation uses Google Gemini as the primary provider and attempts Groq as a fallback when the primary extraction fails.
+
+This implementation currently focuses on text-based PDFs. Scanned documents that require OCR are not yet fully supported.
+
+## Deterministic validation
+
+Extracting a value does not mean that the value is valid. VendorPilot AI therefore keeps business-rule checks outside the LLM.
+
+The validator currently checks for:
+
+- Required fields based on document type.
+- Expired documents.
+- Low confidence on selected critical fields.
+- Invalid expiry-date formats.
+
+Findings include a rule identifier, severity, field name, and explanatory message. Where available, the workflow also preserves the source page and evidence snippet.
+
+This separation makes the rules easier to test and explain than asking an LLM to make an opaque approval decision.
+
+## LangGraph workflow and human review
+
+The workflow contains extraction, validation, automatic-completion, and human-review stages.
+
+After validation, conditional routing checks the findings. Critical or high-severity findings are routed to human review. Extraction errors also require review. Cases without blocking findings can complete through the automatic path.
+
+When review is required, LangGraph interrupts the workflow and persists its state through the checkpointer. A reviewer can inspect the document and findings, then approve or reject the case. The backend resumes the paused workflow with the submitted decision.
+
+This is the main reason for using a stateful workflow orchestrator: human review may happen later than the original document-processing request, and the application needs to resume the same workflow rather than recreate it from scratch.
+
+## Live progress and observability
+
+The backend streams job events to the frontend using Server-Sent Events. Events communicate job start, progress, human-review requirements, completion, errors, and connection heartbeats.
+
+The application also records available model usage information, including provider, model, token counts, and processing latency. These metrics help make the AI processing pipeline more observable.
+
+## Evaluation
+
+The repository includes a small evaluation framework with a fictional golden dataset of 20 supplier cases. The scenarios cover valid documents, expired insurance, missing information, low-confidence extraction, and prompt-injection attempts.
+
+The README records a Groq-based evaluation run with 20/20 extraction accuracy, finding precision of 1.00, finding recall of 0.70, finding F1 of 0.82, and final outcome accuracy of 14/20 (70%).
+
+These results are an initial experiment on a small synthetic dataset, not a claim of production-grade accuracy. The evaluation also exposed a limitation in the fallback path: the Groq conversion currently assigns a fixed confidence value, which can prevent the low-confidence rule from identifying the intended cases. Improving confidence calibration and expanding the evaluation dataset are important next steps.
+
+## Deployment
+
+The application is deployed using the free tiers of Render and Vercel, as part of the project's portfolio deployment. PostgreSQL and Supabase Storage provide the persistence and document-storage services.
+
+Before using the system with real supplier data, the application would need stronger authentication, authorization, tenant isolation, and production operational controls.
+
+## Challenges and engineering decisions
+
+### Separating extraction from validation
+
+LLMs are useful for interpreting unstructured text, but they should not be the only source of business-rule decisions. Keeping validation deterministic makes the rules explicit and independently testable.
+
+### Supporting provider fallback
+
+A primary and fallback provider reduce dependence on a single model service. Provider differences still need to be handled carefully, especially when structured-output capabilities and confidence information differ.
+
+### Pausing and resuming a workflow
+
+Human review is not an instantaneous function call. LangGraph checkpointing and interrupts provide a way to preserve workflow state while waiting for a reviewer.
+
+### Keeping the pipeline observable
+
+Progress events and usage metrics help users understand what the system is doing and provide useful information when diagnosing a processing issue.
+
+## Current limitations
+
+VendorPilot AI is a portfolio MVP. The current implementation does not yet provide:
+
+- Complete user authentication and role-based authorization.
+- Multi-tenant data isolation.
+- A complete OCR pipeline for scanned PDFs.
+- Exact text highlighting using PDF bounding boxes.
+- Supplier email notifications.
+- A request-for-more-information review action.
+- A production-grade durable job queue across backend restarts and multiple instances.
+
+These are known areas for future work, not capabilities that should be assumed to exist today.
+
+## What I would improve next
+
+1. Add authentication, authorization, and tenant-aware data access.
+2. Add OCR for scanned PDFs and stronger document-quality checks.
+3. Improve confidence calibration and test it across both LLM providers.
+4. Expand the golden dataset and add regression tests for every validation rule.
+5. Introduce a durable job queue for reliable background processing.
+6. Add more detailed evidence traceability, including exact text locations.
+7. Improve monitoring, error reporting, and operational safeguards.
+
+## What this project demonstrates
+
+VendorPilot AI brings together full-stack development and practical AI engineering: structured extraction, provider fallback, deterministic validation, stateful workflow orchestration, human-in-the-loop review, persistence, and evaluation.
+
+The most important lesson from building it is that a useful AI application is not just a model call. It is the complete system around that call: data handling, validation, workflow state, failure paths, human decisions, and honest evaluation.

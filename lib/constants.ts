@@ -35,7 +35,7 @@ export const about = {
     "I graduated with a Bachelor of Information and Communication Technology from the University of Colombo. My degree gave me the foundations — data structures, networking, software engineering, databases — but the modern AI and web stack I use daily, I taught myself.",
     "I got into AI at exactly the right moment. When LangChain was still finding its footing and LangGraph was just emerging, I was already experimenting. That early start means I understand agentic workflows, RAG pipelines, and prompt engineering not as buzzwords, but as tools I've actually built with.",
     "I also believe in shipping fast. Vibe coding — using AI to accelerate development — isn't a shortcut for me; it's a modern discipline. The best developers in 2025 aren't the ones who type the most code, they're the ones who can compose the right pieces, test quickly, and iterate.",
-    "Right now I'm building a portfolio of projects that combine FastAPI, Django, LangChain, LangGraph, and Next.js into real products. Each one will be documented here as a full case study.",
+    "I build and document projects that combine AI engineering, backend development, and modern frontend technologies into practical products. Each case study explains the problem, architecture, engineering decisions, and lessons learned.",
   ],
   focus: [
     { label: "Agentic AI", detail: "LangGraph, LangChain, autonomous workflows" },
